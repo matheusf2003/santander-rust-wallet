@@ -1,10 +1,10 @@
-use std::collections::HashMap;
-
-use axum::{Json, Router, extract::State, routing::get};
+use axum::{Json, Router, routing::get};
 // use color_eyre::eyre::Ok;
 use serde::Deserialize;
 
-use crate::{app::AppState, auth::admin::Admin, error::AppError, models::Asset};
+use crate::{
+    app::AppState, auth::admin::Admin, error::AppError, models::Asset, repository::Repository,
+};
 
 pub fn router() -> Router<AppState> {
     Router::new().route(
@@ -14,9 +14,9 @@ pub fn router() -> Router<AppState> {
 }
 
 #[tracing::instrument(skip_all)]
-async fn list_assets(state: State<AppState>) -> Json<HashMap<i64, Asset>> {
-    let assets = state.assets.lock().await;
-    Json(assets.clone())
+async fn list_assets(repository: Repository) -> Result<Json<Vec<Asset>>, AppError> {
+    let assets = repository.list_assets().await?;
+    Ok(Json(assets))
 }
 
 #[derive(Deserialize)]
@@ -28,26 +28,14 @@ struct CreateAssetRequest {
 #[tracing::instrument(skip_all)]
 async fn create_asset(
     _admin: Admin,
-    state: State<AppState>,
+    repository: Repository,
     Json(request): Json<CreateAssetRequest>,
-) -> Json<Asset> {
-    let mut assets = state.assets.lock().await;
+) -> Result<Json<Asset>, AppError> {
+    let new_asset = repository
+        .create_asset(request.name, request.unit_value)
+        .await?;
 
-    let id = assets
-        .values()
-        .map(|asset| asset.id)
-        .max()
-        .unwrap_or_default()
-        + 1;
-
-    let new_asset = Asset {
-        id,
-        name: request.name,
-        unit_value: request.unit_value,
-    };
-    assets.insert(id, new_asset.clone());
-
-    Json(new_asset)
+    Ok(Json(new_asset))
 }
 
 #[derive(Deserialize)]
@@ -60,22 +48,14 @@ struct UpdateAssetRequest {
 #[tracing::instrument(skip_all)]
 async fn update_asset(
     _admin: Admin,
-    state: State<AppState>,
+    repository: Repository,
     Json(request): Json<UpdateAssetRequest>,
 ) -> Result<Json<Asset>, AppError> {
-    let mut assets = state.assets.lock().await;
-
-    let Some(existing_asset) = assets.get_mut(&request.id) else {
-        return Err(AppError::AssetDoesNotExist);
-    };
-
-    if let Some(new_name) = request.name {
-        existing_asset.name = new_name;
+    match repository
+        .update_asset(request.id, request.name, request.unit_value)
+        .await?
+    {
+        Some(update_asset) => Ok(Json(update_asset)),
+        None => Err(AppError::AssetDoesNotExist),
     }
-
-    if let Some(new_unit_value) = request.unit_value {
-        existing_asset.unit_value = new_unit_value;
-    }
-
-    Ok(Json(existing_asset.clone()))
 }
