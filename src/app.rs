@@ -35,6 +35,7 @@ impl App {
 
         let router = Router::new()
             .nest("/api", routes::api::router())
+            .merge(routes::frontend::router())
             .with_state(state);
         let listener = TcpListener::bind("0.0.0.0:3000").await?;
 
