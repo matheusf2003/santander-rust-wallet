@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Minha Carteira de Investimentos</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        // Configura o Tailwind para ativar o modo escuro baseado em classe
+        tailwind.config = {
+            darkMode: 'class'
+        }
+    </script>
+</head>
+<body class="bg-gray-100 dark:bg-gray-900 min-h-screen font-sans transition-colors duration-200">
+
+    <header class="bg-white dark:bg-gray-800 shadow transition-colors duration-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-2">
+                <span class="text-2xl">💼</span>
+                <h1 class="text-xl font-bold text-gray-900 dark:text-white">Carteira de Investimentos</h1>
+            </div>
+            
+            <div class="flex items-center space-x-4">
+                <button id="theme-toggle" onclick="toggleTheme()" class="p-2 rounded-lg text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 focus:outline-none transition duration-150">
+                    <svg id="theme-toggle-light-icon" class="hidden w-5 h-5" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 14.05a1 1 0 011.414 0l.707.707a1 1 0 01-1.414 1.414l-.707-.707a1 1 0 010-1.414zm-.707-8.485a1 1 0 011.414 0l.707.707a1 1 0 01-1.414 1.414l-.707-.707a1 1 0 010-1.414zM4 11a1 1 0 100-2H3a1 1 0 100 2h1z"></path></svg>
+                    <svg id="theme-toggle-dark-icon" class="hidden w-5 h-5" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><circle cx="10" cy="10" r="7" fill="currentColor"/><circle cx="13" cy="7" r="7" fill="white"/></svg>
+                </button>
+
+                <span class="text-sm font-medium text-gray-700 dark:text-gray-300">Olá, <strong class="text-blue-600 dark:text-blue-400">{{ user.username() }}</strong></span>
+                <a href="/logout" class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg text-sm font-semibold transition duration-150 shadow-sm">
+                    Sair
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        
+        <div class="mb-6 flex justify-end">
+            <button onclick="openModal()" class="bg-blue-600 hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600 text-white font-semibold px-5 py-2.5 rounded-lg transition duration-150 flex items-center space-x-2 shadow">
+                <span>➕</span>
+                <span>Registrar Compra</span>
+            </button>
+        </div>
+
+        <div class="bg-white dark:bg-gray-800 rounded-2xl shadow overflow-hidden transition-colors duration-200">
+            <div class="p-6 border-b border-gray-100 dark:border-gray-700">
+                <h2 class="text-lg font-bold text-gray-800 dark:text-white">Seus Ativos</h2>
+                <p class="text-sm text-gray-500 dark:text-gray-400">Clique na linha de um ativo para expandir e visualizar o histórico de transações.</p>
+            </div>
+            
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+                    <thead class="bg-gray-50 dark:bg-gray-700">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Ativo</th>
+                            <th class="px-6 py-3 text-right text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Quantidade Total</th>
+                            <th class="px-6 py-3 text-right text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Preço Médio / Último Preço</th>
+                        </tr>
+                    </thead>
+                    <tbody class="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
+                        {% for owned in owned_assets %}
+                        <tr onclick="toggleTransactions('transactions-{{ loop.index }}')" class="hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer transition duration-150">
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <div class="flex items-center space-x-2">
+                                    <span class="text-gray-400 font-medium text-xs">▶</span>
+                                    <span class="font-semibold text-gray-900 dark:text-white">{{ owned.name }}</span>
+                                </div>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-right text-sm text-gray-700 dark:text-gray-300 font-medium">
+                                {{ owned.quantity_owned }}
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-right text-sm text-gray-700 dark:text-gray-300">
+                                R$ {{ owned.unit_value }}
+                            </td>
+                        </tr>
+                        
+                        <tr id="transactions-{{ loop.index }}" class="hidden bg-gray-50 dark:bg-gray-700/50">
+                            <td colspan="3" class="px-8 py-4">
+                                <div class="border-l-4 border-blue-500 pl-4 py-2">
+                                    <h4 class="text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">Histórico de Transações:</h4>
+                                    <ul class="text-xs space-y-1 text-gray-600 dark:text-gray-400">
+                                        <li>• Comprado {{ owned.quantity_owned }} unidades a R$ {{ owned.unit_value }}</li>
+                                    </ul>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+
+                        {% if owned_assets.is_empty() %}
+                        <tr>
+                            <td colspan="3" class="px-6 py-10 text-center text-sm text-gray-500 dark:text-gray-400">
+                                Você ainda não possui nenhum ativo registrado. Clique em "Registrar Compra" para começar!
+                            </td>
+                        </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <div id="purchaseModal" class="fixed inset-0 bg-gray-900/50 hidden flex items-center justify-center z-50 p-4 transition-opacity duration-200">
+        <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-xl w-full max-w-md overflow-hidden transform transition-all border dark:border-gray-700">
+            <div class="p-6 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center">
+                <h3 class="text-lg font-bold text-gray-800 dark:text-white">Registrar Compra</h3>
+                <button onclick="closeModal()" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 text-xl font-semibold">&times;</button>
+            </div>
+            
+            <form action="/assets" method="POST" class="p-6 space-y-4">
+                <div>
+                    <label for="asset_id" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Ativo (Asset)</label>
+                    <select id="asset_id" name="asset_id" required class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
+                        <option value="" disabled selected>Selecione um ativo...</option>
+                        {% for asset in available_assets %}
+                            <option value="{{ asset.id }}">{{ asset.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div>
+                    <label for="unit_value" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Valor Unitário (R$)</label>
+                    <input type="number" step="0.0001" id="unit_value" name="unit_value" placeholder="0.00" required
+                        class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
+                </div>
+
+                <div>
+                    <label for="quantity" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Quantidade</label>
+                    <input type="number" step="0.000001" id="quantity" name="quantity" placeholder="0.00" required
+                        class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
+                </div>
+
+                <div class="flex space-x-3 pt-2">
+                    <button type="button" onclick="closeModal()" class="w-1/2 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 py-2 rounded-lg font-semibold hover:bg-gray-50 dark:hover:bg-gray-700 transition duration-150">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="w-1/2 bg-blue-600 dark:bg-blue-500 text-white py-2 rounded-lg font-semibold hover:bg-blue-700 dark:hover:bg-blue-600 transition duration-150 shadow">
+                        Confirmar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const darkIcon = document.getElementById('theme-toggle-dark-icon');
+        const lightIcon = document.getElementById('theme-toggle-light-icon');
+
+        // Inicialização do Tema baseado na preferência do sistema operacional / navegador
+        if (localStorage.getItem('color-theme') === 'dark' || (!('color-theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.classList.add('dark');
+            lightIcon.classList.remove('hidden');
+        } else {
+            document.documentElement.classList.remove('dark');
+            darkIcon.classList.remove('hidden');
+        }
+
+        function toggleTheme() {
+            // Se estiver no modo escuro, muda para o claro
+            if (document.documentElement.classList.contains('dark')) {
+                document.documentElement.classList.remove('dark');
+                localStorage.setItem('color-theme', 'light');
+                lightIcon.classList.add('hidden');
+                darkIcon.classList.remove('hidden');
+            } else {
+                document.documentElement.classList.add('dark');
+                localStorage.setItem('color-theme', 'dark');
+                darkIcon.classList.add('hidden');
+                lightIcon.classList.remove('hidden');
+            }
+        }
+
+        // Outras funções da página
+        function toggleTransactions(id) {
+            const row = document.getElementById(id);
+            row.classList.toggle('hidden');
+        }
+
+        function openModal() {
+            document.getElementById('purchaseModal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('purchaseModal').classList.add('hidden');
+        }
+
+        window.onclick = function(event) {
+            const modal = document.getElementById('purchaseModal');
+            if (event.target === modal) {
+                closeModal();
+            }
+        }
+    </script>
+</body>
+</html>
